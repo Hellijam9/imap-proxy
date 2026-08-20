@@ -20,17 +20,23 @@ app.post('/', async (req, res) => {
 
     await client.mailboxOpen(label);
 
-    for await (const msg of client.fetch('1:*', { 
-      envelope: true, 
-      source: true 
-    })) {
-      const body = new TextDecoder().decode(msg.source);
-      emails.push({
-        id: msg.envelope.messageId,
-        date: msg.envelope.date,
-        subject: msg.envelope.subject,
-        body,
-      });
+    const since = new Date();
+    since.setDate(since.getDate() - 14);
+    const uids = await client.search({ since }, { uid: true });
+
+    if (uids.length > 0) {
+      for await (const msg of client.fetch(uids, {
+        envelope: true,
+        source: true
+      }, { uid: true })) {
+        const body = new TextDecoder().decode(msg.source);
+        emails.push({
+          id: msg.envelope.messageId,
+          date: msg.envelope.date,
+          subject: msg.envelope.subject,
+          body,
+        });
+      }
     }
 
     await client.logout();
